@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>صالون مراكش - نظام الحضور والانصراف</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        obsidian: { 950: '#0a0a0d', 900: '#0f0f12', 850: '#14141a', 800: '#18181f', 700: '#24242e' },
+                        gold: { 300: '#f0d77b', 400: '#e2c155', 500: '#d4af37', 600: '#b39026', 700: '#8d6f18' }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; background-color: #0f0f12; color: #f4f4f5; font-family: 'Cairo', system-ui, sans-serif; overflow-x: hidden; min-height: 100vh; }
+        .luxury-card { background: linear-gradient(145deg, #18181f 0%, #131319 100%); border: 1px solid rgba(212, 175, 55, 0.18); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+        .gold-btn { background: linear-gradient(135deg, #e2c155 0%, #d4af37 50%, #b39026 100%); color: #0f0f12; font-weight: 800; box-shadow: 0 6px 20px rgba(212, 175, 55, 0.28); transition: transform 0.15s ease, filter 0.15s ease; }
+        .gold-btn:hover:not(:disabled) { filter: brightness(1.06); }
+        .gold-btn:active:not(:disabled) { transform: scale(0.98); }
+        .gold-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+        .gold-text { background: linear-gradient(135deg, #f3e096 0%, #d4af37 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .input-dark { background-color: #0f0f12; border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+        .input-dark:focus { outline: none; border-color: #d4af37; box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15); }
+        video.camera-mirror { transform: scaleX(-1); }
+        .tab-active { background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(212,175,55,0.1)); color: #f0d77b; border-color: rgba(212, 175, 55, 0.55); }
+    </style>
+</head>
+<body class="min-h-screen bg-obsidian-900 text-zinc-100 flex flex-col">
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+    <header class="w-full border-b border-gold-500/15 bg-obsidian-950/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-obsidian-950 shadow-lg shrink-0">
+                    <i class="fa-solid fa-scissors text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-black gold-text truncate leading-tight">صالون مراكش</h1>
+                    <p class="text-[11px] text-zinc-400 leading-tight">نظام الحضور والانصراف والسلف</p>
+                </div>
+            </div>
+            <div id="sync-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold-500/10 border border-gold-500/25 text-gold-300 text-[11px] font-semibold shrink-0">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-gold-400"></span>
+                <span id="sync-label">جاري الاتصال...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-5 sm:py-7">
+        <section id="view-login" class="max-w-md mx-auto space-y-5">
+            <div class="luxury-card rounded-3xl p-6 sm:p-7 space-y-6">
+                <div class="text-center space-y-1.5">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-gold-400 mb-3">
+                        <i class="fa-solid fa-shield-halved text-2xl"></i>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white">تسجيل الدخول</h2>
+                    <p class="text-xs text-zinc-400">اختر بوابة الموظفين أو لوحة الإدارة للمتابعة</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-obsidian-950 border border-white/10">
+                    <button type="button" id="role-tab-employee" onclick="switchLoginRole('employee')" class="py-2.5 rounded-xl text-sm font-bold transition-all tab-active border border-transparent flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user"></i><span>موظف</span>
+                    </button>
+                    <button type="button" id="role-tab-manager" onclick="switchLoginRole('manager')" class="py-2.5 rounded-xl text-sm font-bold transition-all text-zinc-400 hover:text-white border border-transparent flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-tie"></i><span>مدير / إدارة</span>
+                    </button>
+                </div>
+
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label id="login-name-label" for="login-name" class="block text-xs font-bold text-zinc-300 mb-1.5">اسم الموظف</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-id-card text-gold-400/70 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="login-name" type="text" required autocomplete="off" placeholder="مثال: أشرف" class="input-dark w-full rounded-xl py-3 pr-10 pl-4 text-sm font-semibold">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-xs font-bold text-zinc-300 mb-1.5">كلمة المرور (PIN)</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock text-gold-400/70 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="login-password" type="password" required autocomplete="off" placeholder="أدخل كلمة المرور" class="input-dark w-full rounded-xl py-3 pr-10 pl-10 text-sm font-semibold">
+                            <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-gold-400 p-1">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="login-error" class="hidden rounded-xl bg-red-500/15 border border-red-500/35 px-3.5 py-2.5 text-xs text-red-200 font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-red-400 shrink-0"></i><span id="login-error-text"></span>
+                    </div>
+                    <button type="submit" class="gold-btn w-full py-3.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i><span id="login-submit-text">دخول بوابة الموظفين</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section id="view-employee" class="hidden max-w-xl mx-auto space-y-5">
+            <div class="luxury-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center text-gold-400 shrink-0"><i class="fa-solid fa-user-check"></i></div>
+                    <div class="min-w-0"><p class="text-[11px] text-zinc-400">مرحباً بك</p><h2 id="emp-header-name" class="font-extrabold text-white text-sm sm:text-base truncate">—</h2></div>
+                </div>
+                <button type="button" onclick="logout()" class="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 text-xs font-bold flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-right-from-bracket"></i><span>خروج</span>
+                </button>
+            </div>
+            <div id="emp-shift-container" class="luxury-card rounded-3xl p-5 sm:p-6 text-center space-y-5"></div>
+            <div id="emp-advances-section" class="luxury-card rounded-3xl p-5 space-y-4"></div>
+        </section>
+
+        <section id="view-admin" class="hidden space-y-5">
+            <div class="luxury-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gold-500/20 border border-gold-500/40 flex items-center justify-center text-gold-300 shrink-0"><i class="fa-solid fa-crown"></i></div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="admin-header-name" class="font-extrabold text-white text-sm sm:text-base">—</h2>
+                            <span id="admin-header-role" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-300 border border-gold-500/30">—</span>
+                        </div>
+                        <p id="admin-today-date" class="text-[11px] text-zinc-400">—</p>
+                    </div>
+                </div>
+                <button type="button" onclick="logout()" class="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 text-xs font-bold flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-right-from-bracket"></i><span>خروج</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <button type="button" id="admin-tab-today" onclick="switchAdminTab('today')" class="tab-active py-2.5 px-3 rounded-xl border border-white/10 bg-obsidian-800 text-xs sm:text-sm font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-calendar-day"></i><span>سجل اليوم</span></button>
+                <button type="button" id="admin-tab-employees" onclick="switchAdminTab('employees')" class="py-2.5 px-3 rounded-xl border border-white/10 bg-obsidian-800 text-zinc-300 hover:text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-users"></i><span>الموظفين</span></button>
+                <button type="button" id="admin-tab-advances" onclick="switchAdminTab('advances')" class="py-2.5 px-3 rounded-xl border border-white/10 bg-obsidian-800 text-zinc-300 hover:text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-hand-holding-dollar"></i><span>السلف</span></button>
+                <button type="button" id="admin-tab-location" onclick="switchAdminTab('location')" class="py-2.5 px-3 rounded-xl border border-white/10 bg-obsidian-800 text-zinc-300 hover:text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-location-dot"></i><span>الموقع</span></button>
+                <button type="button" id="admin-tab-managers" onclick="switchAdminTab('managers')" class="col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl border border-white/10 bg-obsidian-800 text-zinc-300 hover:text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-user-shield"></i><span>المديرين</span></button>
+            </div>
+
+            <div id="admin-panel-today" class="space-y-4">
+                <div id="admin-today-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                        <h3 class="font-bold text-white text-sm sm:text-base">سجل الحضور والانصراف لليوم</h3>
+                        <button type="button" onclick="renderAdminToday()" class="text-xs text-gold-300 hover:underline"><i class="fa-solid fa-rotate"></i> تحديث</button>
+                    </div>
+                    <div id="admin-today-list" class="space-y-3"></div>
+                </div>
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <h3 class="font-bold text-white text-sm sm:text-base pb-2 border-b border-white/10">ملخص اليوم بالدقيقة</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[720px] text-right border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-gold-500/30 text-gold-300 bg-obsidian-950/70">
+                                    <th class="py-3 px-3 font-extrabold">الموظف</th>
+                                    <th class="py-3 px-3 font-extrabold">الحضور</th>
+                                    <th class="py-3 px-3 font-extrabold">الانصراف</th>
+                                    <th class="py-3 px-3 font-extrabold">المدة</th>
+                                    <th class="py-3 px-3 font-extrabold">GPS</th>
+                                    <th class="py-3 px-3 font-extrabold">الحالة</th>
+                                    <th class="py-3 px-3 font-extrabold">ملاحظة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-today-table-body" class="divide-y divide-white/5"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-panel-employees" class="hidden space-y-4">
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-4">
+                    <h3 id="emp-form-title" class="font-bold text-white text-sm sm:text-base">إضافة موظف جديد</h3>
+                    <form id="employee-form" onsubmit="handleSaveEmployee(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="hidden" id="emp-edit-id">
+                        <input id="emp-name-input" type="text" required placeholder="اسم الموظف" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <input id="emp-pass-input" type="text" required placeholder="كلمة المرور (PIN)" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <div class="flex gap-2">
+                            <button type="submit" class="gold-btn flex-1 rounded-xl py-2.5 px-4 text-sm"><span id="emp-form-btn">حفظ</span></button>
+                            <button type="button" id="emp-cancel-edit" onclick="resetEmployeeForm()" class="hidden px-3 rounded-xl bg-white/10 text-zinc-300 text-xs font-bold">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <h3 class="font-bold text-white text-sm sm:text-base pb-2 border-b border-white/10">قائمة الموظفين</h3>
+                    <div id="admin-employees-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <div id="admin-panel-advances" class="hidden space-y-4">
+                <div id="admin-advances-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-4">
+                    <h3 class="font-bold text-white text-sm sm:text-base">تسجيل سلفة جديدة</h3>
+                    <form id="advance-form" onsubmit="handleSaveAdvance(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <select id="adv-emp-select" required class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold"><option value="">اختر الموظف...</option></select>
+                        <input id="adv-amount-input" type="text" inputmode="decimal" required placeholder="المبلغ" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <input id="adv-date-input" type="date" required class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <input id="adv-note-input" type="text" placeholder="ملاحظة (اختياري)" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <button type="submit" class="gold-btn sm:col-span-2 lg:col-span-4 rounded-xl py-3 px-4 text-sm">تسجيل السلفة</button>
+                    </form>
+                </div>
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <h3 class="font-bold text-white text-sm sm:text-base pb-2 border-b border-white/10">سلف الموظفين</h3>
+                    <div id="admin-advances-list" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <div id="admin-panel-location" class="hidden space-y-4">
+                <div class="luxury-card rounded-3xl p-5 space-y-5">
+                    <div class="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-white/10">
+                        <h3 class="font-bold text-white text-sm sm:text-base">موقع الصالون (GPS)</h3>
+                        <span id="loc-status-badge" class="text-[11px] font-bold px-3 py-1 rounded-full bg-zinc-500/15 text-zinc-300 border border-white/10">غير مفعّل</span>
+                    </div>
+                    <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-obsidian-900 border border-white/10 cursor-pointer">
+                        <span class="font-bold text-white text-sm">تفعيل التحقق من موقع الصالون</span>
+                        <input id="loc-enabled-toggle" type="checkbox" class="w-5 h-5 accent-yellow-500" onchange="updateLocationBadgePreview()">
+                    </label>
+                    <button type="button" id="capture-salon-gps-btn" onclick="captureSalonLocation()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-sm">
+                        تحديد موقع الصالون الحالي (GPS)
+                    </button>
+                    <form id="location-form" onsubmit="handleSaveLocationSettings(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input id="loc-lat-input" type="text" placeholder="Latitude" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" dir="ltr">
+                            <input id="loc-lng-input" type="text" placeholder="Longitude" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" dir="ltr">
+                        </div>
+                        <input id="loc-radius-input" type="text" value="100" placeholder="المسافة بالمتر" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" dir="ltr">
+                        <button type="submit" class="gold-btn w-full py-3.5 rounded-xl text-sm">حفظ إعدادات موقع الصالون</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="admin-panel-managers" class="hidden space-y-4">
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-4">
+                    <h3 id="mgr-form-title" class="font-bold text-white text-sm sm:text-base">إضافة مدير جديد</h3>
+                    <form id="manager-form" onsubmit="handleSaveManager(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="hidden" id="mgr-edit-id">
+                        <input id="mgr-name-input" type="text" required placeholder="اسم المدير" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <input id="mgr-pass-input" type="text" required placeholder="كلمة المرور (PIN)" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <select id="mgr-role-input" class="input-dark rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                            <option value="مدير">مدير</option>
+                            <option value="مدير رئيسي">مدير رئيسي</option>
+                        </select>
+                        <div class="flex gap-2">
+                            <button type="submit" class="gold-btn flex-1 rounded-xl py-2.5 px-4 text-sm"><span id="mgr-form-btn">حفظ</span></button>
+                            <button type="button" id="mgr-cancel-edit" onclick="resetManagerForm()" class="hidden px-3 rounded-xl bg-white/10 text-zinc-300 text-xs font-bold">إلغاء</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="luxury-card rounded-3xl p-4 sm:p-5 space-y-3">
+                    <h3 class="font-bold text-white text-sm sm:text-base pb-2 border-b border-white/10">قائمة المديرين</h3>
+                    <div id="admin-managers-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+        <div class="luxury-card rounded-3xl w-full max-w-md p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="camera-modal-title" class="font-extrabold text-gold-300 text-base">التقاط صورة الحضور</h3>
+                <button type="button" onclick="closeCameraModal()" class="text-xs text-zinc-400 hover:text-white">إغلاق</button>
+            </div>
+            <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-obsidian-950 border border-white/10 flex items-center justify-center">
+                <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover camera-mirror hidden"></video>
+                <div id="camera-loading" class="text-xs text-zinc-300">جاري فتح الكاميرا...</div>
+                <div id="camera-error-box" class="hidden text-center p-4 space-y-2">
+                    <p id="camera-error-msg" class="text-xs text-zinc-300">تعذر فتح البث المباشر.</p>
+                    <label for="native-camera-input" class="gold-btn px-3.5 py-2 rounded-xl text-xs cursor-pointer inline-block">فتح كاميرا الموبايل</label>
+                </div>
+            </div>
+            <input id="native-camera-input" type="file" accept="image/*" capture="user" class="hidden" onchange="handleNativeCameraCapture(event)">
+            <button type="button" id="capture-btn" disabled onclick="captureFromVideo()" class="gold-btn w-full py-3 rounded-xl text-sm">التقاط الصورة وتأكيد التسجيل</button>
+        </div>
+    </div>
+
+    <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onclick="closePhotoModal()">
+        <div class="max-w-lg w-full space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+                <h4 id="photo-modal-title" class="text-sm font-bold text-gold-300">صورة التحقق</h4>
+                <button type="button" onclick="closePhotoModal()" class="text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <img id="photo-modal-img" src="" alt="صورة التحقق" class="w-full max-h-[75vh] object-contain rounded-2xl">
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+        <div class="luxury-card rounded-3xl w-full max-w-sm p-5 space-y-4 text-center">
+            <h3 id="confirm-title" class="font-extrabold text-white text-base">تأكيد الحذف</h3>
+            <p id="confirm-message" class="text-xs text-zinc-300">هل أنت متأكد؟</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="confirm-yes-btn" class="py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">نعم، حذف</button>
+                <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-white/10 text-zinc-200 text-xs font-bold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exceptional-modal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+        <div class="luxury-card rounded-3xl w-full max-w-md p-5 space-y-4">
+            <h3 class="font-extrabold text-white text-base">انصراف استثنائي</h3>
+            <p id="exceptional-emp-name" class="text-xs text-gold-300 font-semibold">—</p>
+            <input id="exceptional-note-input" type="text" placeholder="سبب الانصراف / ملاحظة (اختياري)" class="input-dark w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="confirmExceptionalCheckout()" class="gold-btn py-2.5 rounded-xl text-xs sm:text-sm">تأكيد الانصراف</button>
+                <button type="button" onclick="closeExceptionalModal()" class="py-2.5 rounded-xl bg-white/10 text-zinc-200 text-xs sm:text-sm font-bold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SHIFT_MS = 10 * 60 * 60 * 1000;
+        const DEFAULT_MANAGERS = [
+            { id: 'mgr_islam', name: 'إسلام', password: '2005', role: 'مدير رئيسي', createdAt: 1 },
+            { id: 'mgr_miada', name: 'مياده عصام', password: '2020', role: 'مدير', createdAt: 2 },
+            { id: 'mgr_mohamed', name: 'محمد عصام', password: '2030', role: 'مدير', createdAt: 3 }
+        ];
+        let managersList = [], employeesList = [], attendanceList = [], advancesList = [];
+        let salonLocation = { enabled: false, lat: null, lng: null, radius: 100 };
+        let loginRole = 'employee', activeAdminTab = 'today', currentEmployee = null, currentManager = null;
+        let cameraStream = null, pendingCameraMode = null, lastVerifiedDistance = null, countdownTimer = null, confirmCallback = null, pendingExceptionalRecordId = null;
+        let cloudReady = false, cloudAPI = null;
+
+        const normalizeDigits = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
+        const normalizeArabicName = s => String(s ?? '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
+        const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        const getTodayStr = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; };
+        const formatTime = ts => ts ? new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—';
+        const formatDuration = ms => { const s = Math.max(0, Math.floor(ms/1000)); return `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+        const formatWorkedMinutes = (a, b) => { const m = Math.max(0, Math.floor((b-a)/60000)); return `${Math.floor(m/60)} س و ${String(m%60).padStart(2,'0')} د`; };
+        const makeId = p => `${p}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+
+        function ensureDefaultManagers() {
+            DEFAULT_MANAGERS.forEach(def => {
+                if (!managersList.some(m => normalizeArabicName(m.name) === normalizeArabicName(def.name))) managersList.push({ ...def });
+            });
+        }
+        function setSyncBadge(mode, label) {
+            const dot = document.getElementById('sync-dot'), text = document.getElementById('sync-label');
+            if (text) text.textContent = label;
+            if (dot) dot.className = `w-2 h-2 rounded-full ${mode === 'cloud' ? 'bg-emerald-400' : 'bg-gold-400'}`;
+        }
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container'); if (!c) return;
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold shadow-2xl ${type === 'error' ? 'bg-red-950/95 border-red-500/40 text-red-200' : 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'}`;
+            el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 3000);
+        }
+        function openConfirmModal(title, msg, cb) { document.getElementById('confirm-title').textContent = title; document.getElementById('confirm-message').textContent = msg; confirmCallback = cb; document.getElementById('confirm-modal').classList.remove('hidden'); }
+        function closeConfirmModal() { confirmCallback = null; document.getElementById('confirm-modal').classList.add('hidden'); }
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => { const cb = confirmCallback; closeConfirmModal(); if (cb) cb(); });
+        function togglePasswordVisibility(id, btn) { const i = document.getElementById(id); if (!i) return; i.type = i.type === 'password' ? 'text' : 'password'; }
+        async function cloudSet(col, id, data) { if (cloudReady && cloudAPI) await cloudAPI.set(col, id, data).catch(() => {}); }
+        async function cloudDelete(col, id) { if (cloudReady && cloudAPI) await cloudAPI.del(col, id).catch(() => {}); }
+
+        function initApp() {
+            ensureDefaultManagers();
+            const d = document.getElementById('adv-date-input'); if (d) d.value = getTodayStr();
+            const td = document.getElementById('admin-today-date'); if (td) td.textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+        function switchLoginRole(role) {
+            loginRole = role;
+            document.getElementById('role-tab-employee').classList.toggle('tab-active', role === 'employee');
+            document.getElementById('role-tab-manager').classList.toggle('tab-active', role === 'manager');
+            document.getElementById('login-name-label').textContent = role === 'manager' ? 'اسم المدير' : 'اسم الموظف';
+            document.getElementById('login-submit-text').textContent = role === 'manager' ? 'دخول لوحة الإدارة' : 'دخول بوابة الموظفين';
+            document.getElementById('login-error').classList.add('hidden');
+        }
+        function handleLogin(e) {
+            e.preventDefault();
+            const name = normalizeArabicName(document.getElementById('login-name').value);
+            const pass = normalizeDigits(document.getElementById('login-password').value);
+            const err = document.getElementById('login-error'), errTxt = document.getElementById('login-error-text');
+            err.classList.add('hidden');
+            if (loginRole === 'manager') {
+                ensureDefaultManagers();
+                const m = managersList.find(x => normalizeArabicName(x.name) === name && normalizeDigits(x.password) === pass);
+                if (!m) { errTxt.textContent = 'اسم المدير أو كلمة المرور غير صحيحة.'; err.classList.remove('hidden'); return; }
+                currentManager = m; document.getElementById('login-form').reset(); openAdminView();
+            } else {
+                const emp = employeesList.find(x => normalizeArabicName(x.name) === name && normalizeDigits(x.password) === pass);
+                if (!emp) { errTxt.textContent = 'اسم الموظف أو كلمة المرور غير صحيحة.'; err.classList.remove('hidden'); return; }
+                currentEmployee = emp; document.getElementById('login-form').reset(); openEmployeeView(true);
+            }
+        }
+        function logout() {
+            stopCameraStream(); if (countdownTimer) clearInterval(countdownTimer);
+            currentEmployee = null; currentManager = null;
+            ['view-employee','view-admin','camera-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('view-login').classList.remove('hidden');
+        }
+        function openEmployeeView(auto = false) {
+            document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-admin').classList.add('hidden'); document.getElementById('view-employee').classList.remove('hidden');
+            document.getElementById('emp-header-name').textContent = currentEmployee.name;
+            renderEmployeePortal(auto);
+        }
+        const getTodayRecord = id => attendanceList.find(r => r.employeeId === id && r.date === getTodayStr()) || null;
+        function renderEmployeePortal(auto = false) {
+            if (!currentEmployee) return; if (countdownTimer) clearInterval(countdownTimer);
+            renderEmployeeAdvances();
+            const c = document.getElementById('emp-shift-container'), r = getTodayRecord(currentEmployee.id);
+            if (!r) {
+                c.innerHTML = `<h3 class="text-lg font-extrabold text-white">تسجيل الحضور اليوم</h3><button type="button" onclick="verifyLocationAndOpenCamera('checkin')" class="gold-btn w-full py-3.5 rounded-xl text-sm">تسجيل الحضور الآن</button>`;
+                if (auto) setTimeout(() => verifyLocationAndOpenCamera('checkin'), 200);
+                return;
+            }
+            if (r.checkInTime && !r.checkOutTime) {
+                const rem = SHIFT_MS - (Date.now() - r.checkInTime);
+                if (rem > 0) {
+                    c.innerHTML = `<p class="text-xs text-zinc-400">حضور: <strong>${formatTime(r.checkInTime)}</strong></p><div id="shift-countdown" dir="ltr" class="text-4xl font-black gold-text">${formatDuration(rem)}</div><button type="button" disabled class="gold-btn w-full py-3.5 rounded-xl text-sm">الانصراف مغلق حتى 10 ساعات</button>`;
+                    countdownTimer = setInterval(() => { const x = SHIFT_MS - (Date.now() - r.checkInTime); const el = document.getElementById('shift-countdown'); if (x <= 0) { clearInterval(countdownTimer); renderEmployeePortal(false); } else if (el) el.textContent = formatDuration(x); }, 1000);
+                } else {
+                    c.innerHTML = `<h3 class="text-lg font-extrabold text-white">يمكنك تسجيل الانصراف</h3><button type="button" onclick="verifyLocationAndOpenCamera('checkout')" class="gold-btn w-full py-3.5 rounded-xl text-sm">تسجيل الانصراف الآن</button>`;
+                    if (auto) setTimeout(() => verifyLocationAndOpenCamera('checkout'), 200);
+                }
+                return;
+            }
+            c.innerHTML = `<h3 class="text-lg font-extrabold text-white">تم احتساب يوم عمل</h3><p class="text-xs text-zinc-400">حضور: ${formatTime(r.checkInTime)} | انصراف: ${formatTime(r.checkOutTime)}</p>`;
+        }
+        function renderEmployeeAdvances() {
+            const c = document.getElementById('emp-advances-section'); if (!c || !currentEmployee) return;
+            const list = advancesList.filter(a => a.employeeId === currentEmployee.id);
+            const total = list.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+            c.innerHTML = `<h3 class="font-bold text-white text-sm">سلفي (${total.toLocaleString('ar-EG')} ج.م)</h3>` + (list.length ? list.map(a => `<div class="bg-obsidian-900 rounded-xl p-3 flex justify-between text-xs"><span>${Number(a.amount).toLocaleString('ar-EG')} ج.م</span><span>${esc(a.date)}</span></div>`).join('') : '<p class="text-xs text-zinc-400">لا توجد سلف</p>');
+        }
+        function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000, toRad = d => d*Math.PI/180;
+            const a = Math.sin(toRad(lat2-lat1)/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(toRad(lon2-lon1)/2)**2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+        }
+        function verifyLocationAndOpenCamera(mode) {
+            if (!salonLocation?.enabled || typeof salonLocation.lat !== 'number' || typeof salonLocation.lng !== 'number') { lastVerifiedDistance = null; openCameraModal(mode); return; }
+            navigator.geolocation?.getCurrentPosition(pos => {
+                const dist = calculateDistanceMeters(pos.coords.latitude, pos.coords.longitude, salonLocation.lat, salonLocation.lng);
+                if (dist <= (Number(salonLocation.radius) || 100)) { lastVerifiedDistance = dist; openCameraModal(mode); }
+                else showToast(`خارج نطاق الصالون (${dist} متر)`, 'error');
+            }, () => showToast('يرجى تفعيل صلاحية GPS', 'error'), { enableHighAccuracy: true, timeout: 12000 });
+        }
+        function openCameraModal(mode) { pendingCameraMode = mode; document.getElementById('camera-modal-title').textContent = mode === 'checkin' ? 'التقاط صورة الحضور' : 'التقاط صورة الانصراف'; document.getElementById('camera-modal').classList.remove('hidden'); openCameraStream(); }
+        function closeCameraModal() { stopCameraStream(); document.getElementById('camera-modal').classList.add('hidden'); pendingCameraMode = null; }
+        function stopCameraStream() { if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; } }
+        async function openCameraStream() {
+            stopCameraStream();
+            const v = document.getElementById('camera-video'), l = document.getElementById('camera-loading'), e = document.getElementById('camera-error-box'), b = document.getElementById('capture-btn');
+            v.classList.add('hidden'); e.classList.add('hidden'); l.classList.remove('hidden'); b.disabled = true;
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                v.srcObject = cameraStream; await v.play(); l.classList.add('hidden'); v.classList.remove('hidden'); b.disabled = false;
+            } catch { l.classList.add('hidden'); e.classList.remove('hidden'); }
+        }
+        function compressImageFromSource(src, w, h, mirror) {
+            const scale = w > 500 ? 500/w : 1, c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w*scale)); c.height = Math.max(1, Math.round(h*scale));
+            const ctx = c.getContext('2d'); if (mirror) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+            ctx.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6);
+        }
+        function captureFromVideo() { const v = document.getElementById('camera-video'); if (v?.videoWidth) finalizeAttendanceCapture(compressImageFromSource(v, v.videoWidth, v.videoHeight, true)); }
+        function handleNativeCameraCapture(ev) {
+            const f = ev.target.files?.[0]; if (!f) return;
+            const r = new FileReader(); r.onload = e => { const img = new Image(); img.onload = () => finalizeAttendanceCapture(compressImageFromSource(img, img.width, img.height, false)); img.src = e.target.result; }; r.readAsDataURL(f); ev.target.value = '';
+        }
+        function finalizeAttendanceCapture(photo) {
+            if (!currentEmployee || !pendingCameraMode) return;
+            const now = Date.now();
+            if (pendingCameraMode === 'checkin') {
+                const rec = { id: makeId('att'), employeeId: currentEmployee.id, employeeName: currentEmployee.name, date: getTodayStr(), checkInTime: now, checkInPhoto: photo, checkInDistance: lastVerifiedDistance, checkOutTime: null, completed: false };
+                attendanceList.push(rec); cloudSet('attendance', rec.id, rec); showToast('تم تسجيل الحضور!');
+            } else {
+                const rec = getTodayRecord(currentEmployee.id);
+                if (rec) { rec.checkOutTime = now; rec.checkOutPhoto = photo; rec.completed = true; cloudSet('attendance', rec.id, rec); showToast('تم تسجيل الانصراف!'); }
+            }
+            closeCameraModal(); renderEmployeePortal(false);
+        }
+        function openAdminView() { document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-employee').classList.add('hidden'); document.getElementById('view-admin').classList.remove('hidden'); document.getElementById('admin-header-name').textContent = currentManager.name; document.getElementById('admin-header-role').textContent = currentManager.role || 'مدير'; switchAdminTab('today'); }
+        function switchAdminTab(tab) {
+            activeAdminTab = tab;
+            ['today','employees','advances','location','managers'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('tab-active', t === tab);
+                document.getElementById(`admin-panel-${t}`).classList.toggle('hidden', t !== tab);
+            });
+            if (tab === 'today') renderAdminToday(); if (tab === 'employees') renderAdminEmployees(); if (tab === 'advances') renderAdminAdvances(); if (tab === 'location') renderAdminLocation(); if (tab === 'managers') renderAdminManagers();
+        }
+        function openPhotoModal(src, title) { document.getElementById('photo-modal-title').textContent = title; document.getElementById('photo-modal-img').src = src; document.getElementById('photo-modal').classList.remove('hidden'); }
+        function closePhotoModal() { document.getElementById('photo-modal').classList.add('hidden'); }
+        function renderAdminToday() {
+            const recs = attendanceList.filter(r => r.date === getTodayStr());
+            document.getElementById('admin-today-stats').innerHTML = `<div class="luxury-card rounded-2xl p-3 text-center">حاضرين: <b>${recs.length}</b></div><div class="luxury-card rounded-2xl p-3 text-center">داخل الشيفت: <b>${recs.filter(r=>!r.checkOutTime).length}</b></div><div class="luxury-card rounded-2xl p-3 text-center">مكتمل: <b>${recs.filter(r=>r.checkOutTime).length}</b></div><div class="luxury-card rounded-2xl p-3 text-center">غائب: <b>${Math.max(0, employeesList.length-recs.length)}</b></div>`;
+            document.getElementById('admin-today-list').innerHTML = recs.length ? recs.map(r => `<div class="bg-obsidian-900 rounded-2xl p-3 flex items-center justify-between gap-3"><div><b>${esc(r.employeeName)}</b><p class="text-xs text-zinc-400">دخول: ${formatTime(r.checkInTime)} | خروج: ${r.checkOutTime ? formatTime(r.checkOutTime) : '—'}</p></div>${!r.checkOutTime ? `<button type="button" onclick="openExceptionalModal('${r.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold">انصراف استثنائي</button>` : ''}</div>`).join('') : '<p class="text-xs text-zinc-400">لا توجد سجلات اليوم</p>';
+            document.getElementById('admin-today-table-body').innerHTML = recs.map(r => `<tr><td class="py-2 px-3">${esc(r.employeeName)}</td><td class="py-2 px-3">${formatTime(r.checkInTime)}</td><td class="py-2 px-3">${r.checkOutTime ? formatTime(r.checkOutTime) : '—'}</td><td class="py-2 px-3">${r.checkOutTime ? formatWorkedMinutes(r.checkInTime, r.checkOutTime) : '—'}</td><td class="py-2 px-3">${typeof r.checkInDistance === 'number' ? r.checkInDistance+'م' : '—'}</td><td class="py-2 px-3">${r.checkOutTime ? 'مكتمل' : 'داخل الشيفت'}</td><td class="py-2 px-3">${esc(r.exceptionalNote || '—')}</td></tr>`).join('');
+        }
+        function openExceptionalModal(id) { pendingExceptionalRecordId = id; const r = attendanceList.find(x => x.id === id); document.getElementById('exceptional-emp-name').textContent = r?.employeeName || ''; document.getElementById('exceptional-modal').classList.remove('hidden'); }
+        function closeExceptionalModal() { pendingExceptionalRecordId = null; document.getElementById('exceptional-modal').classList.add('hidden'); }
+        function confirmExceptionalCheckout() {
+            const r = attendanceList.find(x => x.id === pendingExceptionalRecordId);
+            if (r) { r.checkOutTime = Date.now(); r.completed = true; r.isExceptionalCheckout = true; r.exceptionalManager = currentManager?.name || 'الإدارة'; r.exceptionalNote = document.getElementById('exceptional-note-input').value.trim(); cloudSet('attendance', r.id, r); }
+            closeExceptionalModal(); renderAdminToday();
+        }
+        function handleSaveEmployee(e) {
+            e.preventDefault(); const id = document.getElementById('emp-edit-id').value, name = document.getElementById('emp-name-input').value.trim(), pass = normalizeDigits(document.getElementById('emp-pass-input').value);
+            if (id) { const x = employeesList.find(i => i.id === id); if (x) { x.name = name; x.password = pass; cloudSet('employees', id, x); } }
+            else { const x = { id: makeId('emp'), name, password: pass, createdAt: Date.now() }; employeesList.push(x); cloudSet('employees', x.id, x); }
+            resetEmployeeForm(); renderAdminEmployees(); showToast('تم الحفظ');
+        }
+        function editEmployee(id) { const x = employeesList.find(i => i.id === id); if (!x) return; document.getElementById('emp-edit-id').value = x.id; document.getElementById('emp-name-input').value = x.name; document.getElementById('emp-pass-input').value = x.password; document.getElementById('emp-form-btn').textContent = 'تحديث'; document.getElementById('emp-cancel-edit').classList.remove('hidden'); }
+        function resetEmployeeForm() { document.getElementById('employee-form').reset(); document.getElementById('emp-edit-id').value = ''; document.getElementById('emp-form-btn').textContent = 'حفظ'; document.getElementById('emp-cancel-edit').classList.add('hidden'); }
+        function deleteEmployee(id, name) { openConfirmModal('حذف موظف', `حذف ${name}؟`, () => { employeesList = employeesList.filter(i => i.id !== id); cloudDelete('employees', id); renderAdminEmployees(); }); }
+        function renderAdminEmployees() {
+            document.getElementById('admin-employees-list').innerHTML = employeesList.map(e => `<div class="bg-obsidian-900 rounded-2xl p-3 flex justify-between items-center"><div><b>${esc(e.name)}</b> <span class="text-xs text-zinc-400">PIN: ${esc(e.password)}</span></div><div class="flex gap-2"><button type="button" onclick="editEmployee('${e.id}')" class="px-3 py-1 rounded-lg bg-white/10 text-xs">تعديل</button><button type="button" onclick="deleteEmployee('${e.id}','${esc(e.name)}')" class="px-3 py-1 rounded-lg bg-red-500/20 text-red-300 text-xs">حذف</button></div></div>`).join('') || '<p class="text-xs text-zinc-400">لا يوجد موظفون</p>';
+        }
+        function handleSaveAdvance(e) {
+            e.preventDefault(); const empId = document.getElementById('adv-emp-select').value, amount = parseFloat(normalizeDigits(document.getElementById('adv-amount-input').value)), date = document.getElementById('adv-date-input').value || getTodayStr(), note = document.getElementById('adv-note-input').value.trim();
+            if (!empId || isNaN(amount) || amount <= 0) return;
+            const emp = employeesList.find(x => x.id === empId);
+            const adv = { id: makeId('adv'), employeeId: empId, employeeName: emp?.name || 'موظف', amount, date, note, managerName: currentManager?.name || 'الإدارة', createdAt: Date.now() };
+            advancesList.push(adv); cloudSet('advances', adv.id, adv); document.getElementById('advance-form').reset(); document.getElementById('adv-date-input').value = getTodayStr(); renderAdminAdvances(); showToast('تم تسجيل السلفة');
+        }
+        function deleteAdvance(id) { openConfirmModal('حذف سلفة', 'تأكيد الحذف؟', () => { advancesList = advancesList.filter(a => a.id !== id); cloudDelete('advances', id); renderAdminAdvances(); }); }
+        function renderAdminAdvances() {
+            const sel = document.getElementById('adv-emp-select'); sel.innerHTML = '<option value="">اختر الموظف...</option>' + employeesList.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+            const total = advancesList.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+            document.getElementById('admin-advances-stats').innerHTML = `<div class="luxury-card rounded-2xl p-3 text-center">الإجمالي: <b>${total.toLocaleString('ar-EG')} ج.م</b></div><div class="luxury-card rounded-2xl p-3 text-center">العمليات: <b>${advancesList.length}</b></div>`;
+            document.getElementById('admin-advances-list').innerHTML = advancesList.map(a => `<div class="bg-obsidian-900 rounded-xl p-3 flex justify-between items-center text-xs"><div><b>${esc(a.employeeName)}</b> — ${Number(a.amount).toLocaleString('ar-EG')} ج.م (${esc(a.date)})</div><button type="button" onclick="deleteAdvance('${a.id}')" class="text-red-300">حذف</button></div>`).join('') || '<p class="text-xs text-zinc-400">لا توجد سلف</p>';
+        }
+        function updateLocationBadgePreview() { const on = document.getElementById('loc-enabled-toggle').checked, b = document.getElementById('loc-status-badge'); b.textContent = on ? 'مفعّل' : 'غير مفعّل'; }
+        function renderAdminLocation() { document.getElementById('loc-enabled-toggle').checked = !!salonLocation.enabled; document.getElementById('loc-lat-input').value = salonLocation.lat ?? ''; document.getElementById('loc-lng-input').value = salonLocation.lng ?? ''; document.getElementById('loc-radius-input').value = salonLocation.radius || 100; updateLocationBadgePreview(); }
+        function captureSalonLocation() { navigator.geolocation?.getCurrentPosition(p => { document.getElementById('loc-lat-input').value = p.coords.latitude.toFixed(6); document.getElementById('loc-lng-input').value = p.coords.longitude.toFixed(6); showToast('تم التقاط الموقع'); }, () => showToast('تعذر تحديد الموقع', 'error')); }
+        function handleSaveLocationSettings(e) { e.preventDefault(); salonLocation = { enabled: document.getElementById('loc-enabled-toggle').checked, lat: parseFloat(normalizeDigits(document.getElementById('loc-lat-input').value)) || null, lng: parseFloat(normalizeDigits(document.getElementById('loc-lng-input').value)) || null, radius: parseInt(normalizeDigits(document.getElementById('loc-radius-input').value), 10) || 100 }; cloudSet('settings', 'salonLocation', salonLocation); showToast('تم حفظ الموقع'); }
+        function handleSaveManager(e) {
+            e.preventDefault(); const id = document.getElementById('mgr-edit-id').value, name = document.getElementById('mgr-name-input').value.trim(), pass = normalizeDigits(document.getElementById('mgr-pass-input').value), role = document.getElementById('mgr-role-input').value;
+            if (id) { const x = managersList.find(i => i.id === id); if (x) { x.name = name; x.password = pass; x.role = role; cloudSet('managers', id, x); } }
+            else { const x = { id: makeId('mgr'), name, password: pass, role, createdAt: Date.now() }; managersList.push(x); cloudSet('managers', x.id, x); }
+            resetManagerForm(); renderAdminManagers(); showToast('تم الحفظ');
+        }
+        function editManager(id) { const x = managersList.find(i => i.id === id); if (!x) return; document.getElementById('mgr-edit-id').value = x.id; document.getElementById('mgr-name-input').value = x.name; document.getElementById('mgr-pass-input').value = x.password; document.getElementById('mgr-role-input').value = x.role || 'مدير'; document.getElementById('mgr-form-btn').textContent = 'تحديث'; document.getElementById('mgr-cancel-edit').classList.remove('hidden'); }
+        function resetManagerForm() { document.getElementById('manager-form').reset(); document.getElementById('mgr-edit-id').value = ''; document.getElementById('mgr-form-btn').textContent = 'حفظ'; document.getElementById('mgr-cancel-edit').classList.add('hidden'); }
+        function deleteManager(id, name) { if (managersList.length <= 1) return; openConfirmModal('حذف مدير', `حذف ${name}؟`, () => { managersList = managersList.filter(i => i.id !== id); cloudDelete('managers', id); renderAdminManagers(); }); }
+        function renderAdminManagers() { ensureDefaultManagers(); document.getElementById('admin-managers-list').innerHTML = managersList.map(m => `<div class="bg-obsidian-900 rounded-2xl p-3 flex justify-between items-center"><div><b>${esc(m.name)}</b> <span class="text-xs text-gold-300">${esc(m.role)}</span></div><div class="flex gap-2"><button type="button" onclick="editManager('${m.id}')" class="px-3 py-1 rounded-lg bg-white/10 text-xs">تعديل</button><button type="button" onclick="deleteManager('${m.id}','${esc(m.name)}')" class="px-3 py-1 rounded-lg bg-red-500/20 text-red-300 text-xs">حذف</button></div></div>`).join(''); }
+        initApp();
+    </script>
+
+    <script type="module">
+        async function bootCloudSync() {
+            try {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyBm1rKqDAjSqrQRwcsC_RhSNdyu-6o0bF0",
+                    authDomain: "marrakech-salon.firebaseapp.com",
+                    projectId: "marrakech-salon",
+                    storageBucket: "marrakech-salon.firebasestorage.app",
+                    messagingSenderId: "288811276335",
+                    appId: "1:288811276335:web:ddbf6866de0537d1614eda",
+                    measurementId: "G-V3RPSQBW8J"
+                };
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'marrakech-salon';
+                const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+                    import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+                ]);
+                const app = initializeApp(firebaseConfig), db = fsMod.getFirestore(app);
+                try { await authMod.signInAnonymously(authMod.getAuth(app)); } catch {}
+                const col = n => fsMod.collection(db, 'artifacts', appId, 'public', 'data', n);
+                const doc = (n, id) => fsMod.doc(db, 'artifacts', appId, 'public', 'data', n, id);
+                cloudAPI = { set: (n, id, d) => fsMod.setDoc(doc(n, id), d), del: (n, id) => fsMod.deleteDoc(doc(n, id)) };
+                cloudReady = true; setSyncBadge('cloud', 'متصل بالسحابة');
+                const snap = await fsMod.getDocs(col('managers'));
+                if (snap.empty) for (const m of DEFAULT_MANAGERS) await fsMod.setDoc(doc('managers', m.id), m);
+                fsMod.onSnapshot(col('managers'), s => { if (!s.empty) { managersList = s.docs.map(d => ({ id: d.id, ...d.data() })); ensureDefaultManagers(); if (currentManager && activeAdminTab === 'managers') renderAdminManagers(); } });
+                fsMod.onSnapshot(col('employees'), s => { employeesList = s.docs.map(d => ({ id: d.id, ...d.data() })); if (currentManager && activeAdminTab === 'employees') renderAdminEmployees(); });
+                fsMod.onSnapshot(col('attendance'), s => { attendanceList = s.docs.map(d => ({ id: d.id, ...d.data() })); if (currentEmployee) renderEmployeePortal(false); if (currentManager && activeAdminTab === 'today') renderAdminToday(); });
+                fsMod.onSnapshot(col('advances'), s => { advancesList = s.docs.map(d => ({ id: d.id, ...d.data() })); if (currentEmployee) renderEmployeeAdvances(); if (currentManager && activeAdminTab === 'advances') renderAdminAdvances(); });
+                fsMod.onSnapshot(col('settings'), s => { const d = s.docs.find(x => x.id === 'salonLocation')?.data(); if (d) { salonLocation = d; if (currentManager && activeAdminTab === 'location') renderAdminLocation(); } });
+            } catch { setSyncBadge('local', 'وضع محلي مؤقت'); }
+        }
+        setTimeout(bootCloudSync, 100);
+    </script>
+</body>
+</html>
+
